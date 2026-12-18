@@ -1,0 +1,9 @@
+Django>=5.2,<5.3
+djangorestframework>=3.15
+django-cors-headers>=4.4
+djangorestframework-simplejwt>=5.3
+Pillow>=10.4
+requests>=2.32
+python-dotenv>=1.0
+psycopg[binary]>=3.2
+imageio-ffmpeg>=0.5  # conversion audio (WebM/M4A -> WAV) pour Seamless, binaire ffmpeg inclus, compatible Windows
