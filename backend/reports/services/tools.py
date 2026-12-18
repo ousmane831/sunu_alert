@@ -12,12 +12,12 @@ Chaque outil retourne un dict :
 import re
 from datetime import timedelta
 
-from django.contrib.postgres.search import SearchQuery, SearchRank, SearchVector
 from django.utils import timezone
 
-from reports.models import KnowledgeEntry, Report, TranscriptionStatus
+from reports.models import Report, TranscriptionStatus
 
 from . import demo_service as demo
+from .rag import search_knowledge_entries
 from .seamless_service import AIConfigurationError, AIServiceError
 from .validators import validate_report_sheet
 
@@ -242,23 +242,7 @@ def search_knowledge(ctx, args):
     if len(query_text) < 3:
         return _result("refused", "La recherche documentaire nécessite une question ou des mots-clés.")
 
-    terms = re.findall(r"[^\W_]+", query_text, flags=re.UNICODE)
-    if not terms:
-        return _result("refused", "La recherche documentaire ne contient aucun terme exploitable.")
-    query = SearchQuery(terms[0], config="french")
-    for term in terms[1:12]:
-        query |= SearchQuery(term, config="french")
-    vector = (
-        SearchVector("title", weight="A", config="french")
-        + SearchVector("content", weight="B", config="french")
-        + SearchVector("territory", weight="C", config="french")
-    )
-    entries = list(
-        KnowledgeEntry.objects.filter(is_active=True)
-        .annotate(rank=SearchRank(vector, query))
-        .filter(rank__gt=0)
-        .order_by("-rank", "title")[:3]
-    )
+    entries = search_knowledge_entries(query_text)
     if not entries:
         return _result(
             "skipped",

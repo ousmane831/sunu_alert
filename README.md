@@ -6,6 +6,18 @@ Plateforme CivicTech de signalement citoyen pour le Sénégal. Un citoyen décri
 
 SUNU ALERT est un outil de signalement et d'aide à la qualification. **Ce n'est pas une plateforme officielle** et les dossiers ne sont transmis automatiquement à aucune administration.
 
+## Guide d'évaluation pour le jury
+
+| Axe | Points d'entrée dans le dépôt | Ce qu'on peut vérifier |
+|---|---|---|
+| Backend | `backend/reports/models.py`, `views.py`, `services/agent.py`, `services/tools.py` | API Django, pipeline agent piloté par les outils, garde-fous et tests (`python manage.py test reports`). |
+| Frontend | `frontend/src/pages/`, `frontend/src/components/`, `frontend/src/api/` | Parcours citoyen, suivi sécurisé, espace administrateur et build (`npm run build`). |
+| RAG | `backend/reports/services/rag.py`, `backend/reports/services/tools.py`, `backend/reports/models.py` | Recherche plein texte PostgreSQL appelée comme outil par Muse ; sources consultées visibles dans le détail administrateur. |
+
+**Périmètre RAG actuel :** une seule entrée active, issue de la page officielle de l'ONAS et ajoutée par la migration `backend/reports/migrations/0002_knowledgeentry.py`. Le document Word à la racine est un dossier de recherche, pas une source importée automatiquement ; les affirmations dont le périmètre ou les sources restent à vérifier ne sont pas indexées. La recherche est plein texte PostgreSQL (pas FAISS ni recherche vectorielle).
+
+Pour tester la récupération sans appel externe : `cd backend` puis `python manage.py test reports.tests.AgentScenarioTests.test_search_knowledge_returns_verified_source_and_records_reference`. Pour le parcours complet, configurer PostgreSQL et l'endpoint Muse, appliquer `python manage.py migrate`, puis lancer l'application en mode REAL et consulter un dossier dans l'espace administrateur.
+
 | Couche | Technologies |
 |---|---|
 | Frontend | React 18, Vite, React Router, Axios, Bootstrap 5, Lucide, Recharts |
@@ -189,6 +201,8 @@ JWT (Simple JWT) + permission `IsStaffAdmin` sur toutes les routes admin ; code 
 - classification : mots-clés français.
 
 `AI_MODE=real` : appels réels. Si une URL, un identifiant ou la clé manque, le dossier est enregistré, marqué `failed` avec une **erreur de configuration explicite**, et aucune simulation n'est substituée.
+
+**État du endpoint testé le 18 décembre 2026 :** `ai_check` détecte `muse-glimmer` (texte, outils et vision testés), mais ne détecte pas Seamless M4T v2. Les signalements textuels et photo peuvent être testés en REAL ; la transcription audio automatique attend un endpoint qui expose également Seamless.
 
 ### Connexion aux vrais modèles (plateforme unique des organisateurs)
 
